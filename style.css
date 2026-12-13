@@ -29,3 +29,5 @@ code{background:var(--bg);padding:1px 6px;border-radius:6px}ol{padding-left:20px
 .live i{width:10px;height:10px;border-radius:50%;background:var(--bad)}.live.on i{background:var(--ok)}
 @media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.stage{min-height:60vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;padding:0;text-align:left;font-size:13px}

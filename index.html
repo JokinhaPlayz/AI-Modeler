@@ -5,7 +5,7 @@
 <title>Forja 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=6">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -20,6 +20,7 @@
     <div class="chips" id="chips"></div>
     <button class="cta" id="gen">Criar modelo</button>
     <p id="status" role="status"></p>
+    <button class="link" id="keyBtn">Usar chave da Anthropic (opcional)</button>
     <h2>Histórico</h2>
     <ul id="hist"></ul>
   </aside>
@@ -46,9 +47,9 @@
   <li>No Studio, abre o painel <b>IA Modelos 3D</b> e carrega em <b>Ligar</b>.</li>
   <li>Aceita o pedido de acesso a <code>localhost</code> quando o Studio perguntar.</li></ol>
   <div class="row"><button id="closeSetup">Fechar</button></div></dialog>
-<dialog id="key"><h3>Chave da Anthropic</h3>
-  <p>Fica guardada só neste browser e é enviada apenas para a Anthropic. Obtém uma em console.anthropic.com.</p>
+<dialog id="key"><h3>Chave da Anthropic (opcional)</h3>
+  <p>Não é preciso para usar a app. Com chave, o Claude cria objetos que o gerador integrado não conhece. Fica guardada só neste browser.</p>
   <input id="keyIn" type="password" placeholder="sk-ant-..." autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit">
-  <div class="row"><button class="cta" id="keyOk">Guardar e criar</button><button id="keyNo">Cancelar</button></div></dialog>
-<script type="module" src="app.js"></script>
+  <div class="row"><button class="cta" id="keyOk">Guardar</button><button id="keyNo">Cancelar</button></div></dialog>
+<script type="module" src="app.js?v=6"></script>
 </body></html>

@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const ENV=path.join(__dirname,'.env');
 if(fs.existsSync(ENV))fs.readFileSync(ENV,'utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].replace(/^["']|["']$/g,'')});
 const E=process.env,PORT=+E.PORT||3030,MODEL=E.CLAUDE_MODEL||'claude-sonnet-5-5';
-const PUB=__dirname,WEB=new Set(['index.html','style.css','app.js','viewer.js','export.js']),CACHE=path.join(__dirname,'cache');fs.mkdirSync(CACHE,{recursive:true});
+const PUB=__dirname,WEB=new Set(['index.html','style.css','app.js','viewer.js','export.js','generator.js']),CACHE=path.join(__dirname,'cache');fs.mkdirSync(CACHE,{recursive:true});
 let queue=[],seen=0;
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg'};
 const SYS=`És um modelador 3D profissional para jogos (Roblox, Unity, Godot). Converte o pedido num modelo feito de primitivas. Responde APENAS com JSON válido, sem texto à volta:

@@ -1,57 +1,68 @@
-import * as V from './viewer.js';
-import * as X from './export.js';
+import * as V from './viewer.js?v=6';
+import * as X from './export.js?v=6';
+import * as G from './generator.js?v=6';
 const $=s=>document.querySelector(s);
-const api=async(p,body)=>{const r=await fetch('/api/'+p,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||(r.status===404||r.status===405?'Esta página não está a ser servida pelo servidor Forja 3D. Corre iniciar.bat e abre http://localhost:3030 (não abras o index.html diretamente nem uses Live Server).':'Erro '+r.status));e.status=r.status;throw e}return j};
-let status={},spec=null;
+const api=async(p,body)=>{
+  const r=await fetch('/api/'+p,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok||!j){const e=new Error(j?.error||('Sem servidor local ('+p+': HTTP '+r.status+')'));e.noServer=!j?.error;throw e}
+  return j};
+let status={},spec=null,STATIC=location.protocol==='file:'||/github\.io$/i.test(location.hostname);
 const setStatus=(t,err)=>{const s=$('#status');s.textContent=t;s.className=err?'err':''};
 V.init($('#cv'));
-if(location.protocol==='file:')setStatus('Abriste o index.html diretamente. Corre iniciar.bat e abre http://localhost:3030.',true);
+if(location.protocol==='file:')setStatus('Abriste o index.html diretamente. Usa o endereço do GitHub Pages ou corre iniciar.bat e abre http://localhost:3030.',true);
 
-/* estado da ligação */
+/* estado */
 const pill=(el,on,txt)=>{el.className='pill '+(on?'on':'off');el.textContent=txt};
-let STATIC=location.protocol==='file:'||/github\.io$/i.test(location.hostname);
 async function refresh(){
   if(!STATIC)try{status=await api('status')}catch{STATIC=true}
   if(STATIC)status={static:true};
-  pill($('#pAI'),status.ai||status.static,status.static?'IA: chave no browser':status.ai?'IA pronta':'IA sem chave');
-  pill($('#pTex'),true,status.google?'Texturas Google':'Texturas Poly Haven');
+  pill($('#pAI'),true,status.ai?'IA Claude':'Gerador integrado');
+  pill($('#pTex'),true,status.static?'Texturas procedurais':status.google?'Texturas Google':'Texturas Poly Haven');
   pill($('#pRb'),status.studio,status.studio?'Studio ligado':'Studio desligado');
-  $('#live').className='live'+(status.studio?' on':'');$('#liveTxt').textContent=status.static?'Indisponível no GitHub Pages. Usa Codespaces ou o servidor local.':status.studio?'Plugin ligado. Já podes enviar modelos.':'À espera do plugin…';
+  $('#live').className='live'+(status.studio?' on':'');
+  $('#liveTxt').textContent=status.static?'Indisponível no GitHub Pages. Usa o servidor local (iniciar.bat).':status.studio?'Plugin ligado. Já podes enviar modelos.':'À espera do plugin…';
 }
 const timer=setInterval(()=>STATIC?clearInterval(timer):refresh(),2000);refresh();
 
-/* pergunta inicial */
+/* diálogos */
 $('#ask').showModal();
 $('#yes').onclick=()=>{$('#ask').close();$('#setup').showModal()};
 $('#no').onclick=()=>$('#ask').close();
 $('#closeSetup').onclick=()=>$('#setup').close();
+$('#keyBtn').onclick=()=>$('#key').showModal();
+$('#keyNo').onclick=()=>$('#key').close();
+$('#keyOk').onclick=()=>{const v=$('#keyIn').value.trim();if(v)localStorage.setItem('forja.key',v);$('#key').close();setStatus(v?'Chave guardada neste browser. Pedidos sem objeto conhecido usam o Claude.':'')};
 
-
-const SYS=`És um modelador 3D profissional para jogos (Roblox, Unity, Godot). Converte o pedido num modelo feito de primitivas. Responde APENAS com JSON válido, sem texto à volta:
-{"name":string,"parts":[{"name":string,"type":"box|cylinder|sphere|cone|torus","pos":[x,y,z],"size":[...],"rot":[rx,ry,rz em graus],"material":"wood|metal|gold|stone|brick|grass|fabric|plastic|glass","color":"#rrggbb"}]}
-Unidades: 1 = cerca de 1 metro. Y é para cima. A base do objeto assenta em y=0. size: box [largura,altura,profundidade]; cylinder [raioTopo,raioBase,altura]; sphere [raio]; cone [raio,altura]; torus [raioGrande,raioTubo] (anel no plano XY).
-Usa 20 a 70 peças. Dá detalhe real: bordas, pormenores, simetria, proporções credíveis, cores coerentes e o material certo em cada peça.`;
-// Modo GitHub Pages: sem servidor, a chave fica só neste browser (localStorage). Nunca a coloques no código.
-function askKey(){return new Promise((ok,no)=>{const d=$('#key');let done=false;d.showModal();
-  $('#keyOk').onclick=()=>{const v=$('#keyIn').value.trim();if(!v)return;done=true;d.close();ok(v)};
-  $('#keyNo').onclick=()=>d.close();
-  d.addEventListener('close',()=>{if(!done)no(new Error('Sem chave da Anthropic.'))},{once:true})})}
-async function direct(prompt){
-  let key=localStorage.getItem('forja.key');
-  if(!key){key=await askKey();localStorage.setItem('forja.key',key)}
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,system:SYS,messages:[{role:'user',content:prompt.slice(0,1000)}]})});
-  const j=await r.json();
-  if(!r.ok){if(r.status===401)localStorage.removeItem('forja.key');throw new Error(j.error?.message||'Erro da API '+r.status)}
+/* geração: 1) servidor com chave 2) chave no browser 3) gerador integrado 4) IA gratuita */
+async function claude(prompt){
+  const key=localStorage.getItem('forja.key');
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,system:G.SYS,messages:[{role:'user',content:prompt.slice(0,1000)}]})});
+  const j=await r.json();if(!r.ok){if(r.status===401)localStorage.removeItem('forja.key');throw new Error('Anthropic HTTP '+r.status)}
   const t=j.content.map(c=>c.text||'').join('');return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
 }
-/* geração */
-const HK='forja.hist';const hist=()=>JSON.parse(localStorage.getItem(HK)||'[]');
+async function free(prompt){
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),25000);
+  try{
+    const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},signal:c.signal,body:JSON.stringify({model:'openai',messages:[{role:'system',content:G.SYS},{role:'user',content:prompt.slice(0,500)}]})});
+    if(!r.ok)throw 0;const t=(await r.json()).choices[0].message.content;
+    const s=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));if(!Array.isArray(s.parts)||!s.parts.length)throw 0;return s;
+  }finally{clearTimeout(to)}
+}
+async function make(prompt){
+  if(status.ai)try{return{s:await api('generate',{prompt}),how:'Claude'}}catch{}
+  if(localStorage.getItem('forja.key'))try{return{s:await claude(prompt),how:'Claude'}}catch{}
+  const b=G.build(prompt);if(b)return{s:b,how:'gerador integrado'};
+  try{return{s:await free(prompt),how:'IA gratuita'}}catch{}
+  throw new Error('Não conheço esse objeto. Experimenta: '+G.names.join(', ')+'. Podes juntar material, cor e tamanho (ex.: "mesa grande de pedra azul").');
+}
+const HK='forja.hist';const hist=()=>{try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch{return[]}};
 function drawHist(){const ul=$('#hist');ul.innerHTML='';hist().forEach(h=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=h.spec.name||'Modelo';b.onclick=()=>show(h.spec);li.append(b);ul.append(li)})}
-function show(s){spec=s;const k=V.build(s);setStatus(`${s.name||'Modelo'}: ${k} peças.`)}
+function show(s,how){spec=s;const k=V.build(s);setStatus(`${s.name||'Modelo'}: ${k} peças${how?' · '+how:''}.`)}
 async function generate(){
   const prompt=$('#prompt').value.trim();if(!prompt)return setStatus('Escreve o que queres criar.',true);
-  $('#gen').disabled=true;setStatus('A IA está a modelar…');
-  try{let s;try{s=STATIC?await direct(prompt):await api('generate',{prompt})}catch(e){if(!STATIC&&(e.status===404||e.status===405||e instanceof TypeError)){STATIC=true;s=await direct(prompt)}else throw e}show(s);localStorage.setItem(HK,JSON.stringify([{spec:s},...hist()].slice(0,12)));drawHist()}
+  $('#gen').disabled=true;setStatus('A criar…');
+  try{const {s,how}=await make(prompt);show(s,how);try{localStorage.setItem(HK,JSON.stringify([{spec:s},...hist()].slice(0,12)))}catch{}drawHist()}
   catch(e){setStatus(e.message,true)}
   $('#gen').disabled=false;
 }
@@ -71,10 +82,8 @@ $('#bStl').onclick=()=>need()&&X.stl(V.getModel(),name());
 $('#bJson').onclick=()=>need()&&X.json(spec,name());
 $('#bRb').onclick=async()=>{
   if(!need())return;
-  if(status.static){setStatus('A ligação ao Studio precisa do servidor local (Codespaces ou iniciar.bat).',true);return}
+  if(status.static){setStatus('A ligação ao Studio precisa do servidor local (iniciar.bat).',true);return}
   if(!status.studio){$('#setup').showModal();return}
   try{await api('roblox/push',{spec});setStatus('Enviado. Já deve aparecer no Studio.')}catch(e){setStatus(e.message,true)}
 };
-
-/* modelo inicial */
-show({name:'Mesa',parts:[{type:'box',pos:[0,1,0],size:[2.4,.12,1.3],material:'wood',color:'#8a5a2b'},...[[-1,-.5],[1,-.5],[-1,.5],[1,.5]].map(([x,z])=>({type:'box',pos:[x*.95,.5,z*.95],size:[.14,1,.14],material:'wood',color:'#6e4520'}))]});
+show(G.build('mesa'));setTimeout(()=>setStatus('Versão 6 · escreve um objeto e carrega em Criar modelo (sem chave).'),400);
