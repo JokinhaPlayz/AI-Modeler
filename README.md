@@ -8,7 +8,7 @@ Descreves o objeto, a IA (Claude) monta o modelo, vês em 3D, exportas GLB/STL e
 3. Duplo clique em `iniciar.bat` (Windows) ou `./iniciar.sh` (Mac/Linux). Abre http://localhost:3030.
 
 ## Ligar ao Roblox Studio
-1. Studio → separador **Plugins** → **Plugins Folder** → copia `plugin/IAModelos.lua` para lá.
+1. Studio → separador **Plugins** → **Plugins Folder** → copia `IAModelos.lua` para lá.
 2. Abre o painel **IA Modelos 3D** e carrega em **Ligar** (aceita o acesso a localhost).
 3. No browser, responde **Sim** à pergunta inicial, cria um modelo e carrega em **Enviar para o Studio**.
 
@@ -23,4 +23,4 @@ Descreves o objeto, a IA (Claude) monta o modelo, vês em 3D, exportas GLB/STL e
 - GLB/STL servem para Blender, Unity, Godot; no Studio usa o importador 3D.
 
 ## Estrutura
-`server.js` servidor e proxy da IA · `public/` interface · `plugin/` plugin do Studio
+Tudo está na mesma pasta: `server.js` (servidor e IA), `index.html` + `style.css` + `app.js` + `viewer.js` + `export.js` (interface), `IAModelos.lua` (plugin do Studio).

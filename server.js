@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const ENV=path.join(__dirname,'.env');
 if(fs.existsSync(ENV))fs.readFileSync(ENV,'utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].replace(/^["']|["']$/g,'')});
 const E=process.env,PORT=+E.PORT||3030,MODEL=E.CLAUDE_MODEL||'claude-sonnet-5-5';
-const PUB=path.join(__dirname,'public'),CACHE=path.join(__dirname,'cache');fs.mkdirSync(CACHE,{recursive:true});
+const PUB=__dirname,WEB=new Set(['index.html','style.css','app.js','viewer.js','export.js']),CACHE=path.join(__dirname,'cache');fs.mkdirSync(CACHE,{recursive:true});
 let queue=[],seen=0;
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg'};
 const SYS=`És um modelador 3D profissional para jogos (Roblox, Unity, Godot). Converte o pedido num modelo feito de primitivas. Responde APENAS com JSON válido, sem texto à volta:
@@ -43,8 +43,8 @@ http.createServer(async(req,res)=>{
     if(p==='/api/roblox/push'&&req.method==='POST'){const {spec}=await body(req);if(!spec?.parts)return send(res,400,{error:'Modelo inválido'});queue.push(spec);return send(res,200,{ok:true,queued:queue.length})}
     if(p==='/api/roblox/poll'){seen=Date.now();return send(res,200,queue.shift()||{})}
     if(p==='/api/texture'){const n=(u.searchParams.get('q')||'').replace(/\W/g,'').slice(0,20);try{const b=await texture(n);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'max-age=86400'});return res.end(b)}catch{return send(res,404,{error:'sem textura'})}}
-    const f=path.join(PUB,p==='/'?'index.html':p);
-    if(!f.startsWith(PUB)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return send(res,404,'Não encontrado','text/plain');
+    const name=p==='/'?'index.html':p.slice(1);const f=path.join(PUB,name);
+    if(!WEB.has(name)||!fs.existsSync(f))return send(res,404,'Não encontrado','text/plain');
     res.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(res);
   }catch(e){send(res,500,{error:String(e.message||e)})}
 }).listen(PORT,()=>console.log(`\nForja 3D a correr em http://localhost:${PORT}\nIA: ${E.ANTHROPIC_API_KEY?'pronta':'FALTA ANTHROPIC_API_KEY (.env)'}\n`));
