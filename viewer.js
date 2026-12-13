@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 export const opts={photo:false,wire:false};
@@ -42,31 +43,52 @@ const M={
 function photo(name){ // textura real (Google/Poly Haven) via servidor, com cache
   return photos[name]??=new Promise(ok=>new THREE.TextureLoader().load('/api/texture?q='+name,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;ok(t)},undefined,()=>ok(null)));
 }
+function normalMap(cv,str){
+  const s=cv.width,d=cv.getContext('2d').getImageData(0,0,s,s).data,h=new Float32Array(s*s);
+  for(let i=0;i<s*s;i++)h[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/765;
+  const o=document.createElement('canvas');o.width=o.height=s;const g=o.getContext('2d'),im=g.createImageData(s,s);
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+    const l=h[y*s+(x+s-1)%s],r=h[y*s+(x+1)%s],u=h[((y+s-1)%s)*s+x],b=h[((y+1)%s)*s+x];
+    const nx=(l-r)*str,ny=(u-b)*str,m=Math.hypot(nx,ny,1),i=(y*s+x)*4;
+    im.data[i]=(nx/m*.5+.5)*255;im.data[i+1]=(ny/m*.5+.5)*255;im.data[i+2]=(1/m*.5+.5)*255;im.data[i+3]=255}
+  g.putImageData(im,0,0);return o}
 function material(name,color){
   const d=M[name]||M.plastic,key=name+color+opts.photo;if(cache[key])return cache[key];
   const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.fillStyle=color||d.c;g.fillRect(0,0,256,256);d.d(g,256);
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
-  const m=new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:name==='glass'?0:.8,roughness:d.r,metalness:d.m});
+  const nt=new THREE.CanvasTexture(normalMap(cv,name==='glass'?0:3));nt.wrapS=nt.wrapT=THREE.RepeatWrapping;nt.repeat.set(2,2);
+  const m=new THREE.MeshStandardMaterial({map:t,normalMap:nt,roughness:d.r,metalness:d.m});
   if(name==='glass'){m.transparent=true;m.opacity=.35}
-  if(opts.photo&&name!=='glass')photo(name).then(p=>{if(!p)return;const q=p.clone();q.needsUpdate=true;q.repeat.set(1.5,1.5);m.map=q;m.bumpMap=q;m.color.set(color||'#fff').lerp(new THREE.Color('#fff'),.55);m.needsUpdate=true});
+  if(opts.photo&&name!=='glass')photo(name).then(p=>{if(!p)return;const q=p.clone();q.needsUpdate=true;q.repeat.set(1.5,1.5);m.map=q;m.color.set(color||'#fff').lerp(new THREE.Color('#fff'),.55);m.needsUpdate=true});
   return cache[key]=m;
 }
 
 /* ---------- construção ---------- */
 const n=(a,i,d)=>Number.isFinite(+a?.[i])?+a[i]:d;
+export function geometry(p){
+  const s=p.size||[1,1,1],pts=Array.isArray(p.pts)?p.pts:null;
+  switch(p.type){
+    case 'sphere':return new THREE.SphereGeometry(n(s,0,.5),48,32);
+    case 'cylinder':return new THREE.CylinderGeometry(n(s,0,.5),n(s,1,.5),n(s,2,1),48);
+    case 'cone':return new THREE.ConeGeometry(n(s,0,.5),n(s,1,1),48);
+    case 'torus':return new THREE.TorusGeometry(n(s,0,.5),n(s,1,.1),20,64);
+    case 'capsule':return new THREE.CapsuleGeometry(n(s,0,.3),n(s,1,1),8,24);
+    case 'rbox':{const w=n(s,0,1),h=n(s,1,1),d=n(s,2,1);return new RoundedBoxGeometry(w,h,d,5,Math.max(.001,Math.min(n(s,3,.03),Math.min(w,h,d)/2*.98)))}
+    case 'lathe':return new THREE.LatheGeometry((pts||[[.3,0],[.3,1]]).map(q=>new THREE.Vector2(Math.max(0,+q[0]||0),+q[1]||0)),64);
+    case 'tube':return new THREE.TubeGeometry(new THREE.CatmullRomCurve3((pts||[[0,0,0],[0,1,0]]).map(q=>new THREE.Vector3(+q[0]||0,+q[1]||0,+q[2]||0))),96,n(s,0,.05),16);
+    case 'extrude':{const sh=new THREE.Shape((pts||[[-.5,0],[.5,0],[0,1]]).map(q=>new THREE.Vector2(+q[0]||0,+q[1]||0)));
+      const dp=Math.max(.01,n(s,0,.1)),bv=Math.min(n(s,1,.01),dp/2*.9);
+      const g=new THREE.ExtrudeGeometry(sh,{depth:dp,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:24});g.translate(0,0,-dp/2);return g}
+    default:{const w=n(s,0,1),h=n(s,1,1),d=n(s,2,1);return new RoundedBoxGeometry(w,h,d,4,Math.max(.001,Math.min(.03,Math.min(w,h,d)/2*.9)))}
+  }
+}
 export function build(spec){
   scene.remove(model);model=new THREE.Group();model.name=(spec.name||'Modelo').replace(/\W+/g,'_');
   for(const p of (spec.parts||[]).slice(0,150)){
-    const s=p.size||[1,1,1];let g;
-    switch(p.type){
-      case 'sphere':g=new THREE.SphereGeometry(n(s,0,.5),32,24);break;
-      case 'cylinder':g=new THREE.CylinderGeometry(n(s,0,.5),n(s,1,.5),n(s,2,1),32);break;
-      case 'cone':g=new THREE.ConeGeometry(n(s,0,.5),n(s,1,1),32);break;
-      case 'torus':g=new THREE.TorusGeometry(n(s,0,.5),n(s,1,.1),16,48);break;
-      default:g=new THREE.BoxGeometry(n(s,0,1),n(s,1,1),n(s,2,1));
-    }
+    const g=geometry(p);
     const col=/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:null;
-    const m=new THREE.Mesh(g,material(p.material,col));m.name=p.name||p.type;m.castShadow=m.receiveShadow=true;
+    let mt=material(p.material,col);if(p.type==='lathe'){mt=mt.clone();mt.side=THREE.DoubleSide}
+    const m=new THREE.Mesh(g,mt);m.name=p.name||p.type;m.castShadow=m.receiveShadow=true;
     m.position.set(n(p.pos,0,0),n(p.pos,1,0),n(p.pos,2,0));
     const r=p.rot||[];m.rotation.set(n(r,0,0)*Math.PI/180,n(r,1,0)*Math.PI/180,n(r,2,0)*Math.PI/180);
     model.add(m);

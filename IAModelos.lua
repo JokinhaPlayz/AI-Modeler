@@ -50,6 +50,33 @@ local function buildModel(spec)
 				local a=i/N*math.pi*2
 				part(model,base*CFrame.new(math.cos(a)*R,math.sin(a)*R,0)*CFrame.Angles(0,0,a+math.pi/2),Vector3.new(2*math.pi*R/N*1.08,r2*2,r2*2),p)
 			end
+		elseif t=="capsule" then
+			local r2,len=n(s,1,.3),n(s,2,1)
+			part(model,base*CFrame.Angles(0,0,math.pi/2),Vector3.new((len+2*r2)*S,r2*2*S,r2*2*S),p,Enum.PartType.Cylinder)
+		elseif t=="lathe" and p.pts then -- perfil revolucionado: discos empilhados
+			for i=1,#p.pts-1 do
+				local a,b=p.pts[i],p.pts[i+1]
+				local h=math.abs(n(b,2,0)-n(a,2,0))
+				local rad=(n(a,1,0)+n(b,1,0))
+				if h>0.02 and rad>0.02 then
+					part(model,base*CFrame.new(0,(n(a,2,0)+n(b,2,0))/2*S,0)*CFrame.Angles(0,0,math.pi/2),Vector3.new(h*S,rad*S,rad*S),p,Enum.PartType.Cylinder)
+				end
+			end
+		elseif t=="tube" and p.pts then -- caminho: cilindros entre pontos
+			local rad=n(s,1,.05)*2*S
+			for i=1,#p.pts-1 do
+				local A=Vector3.new(n(p.pts[i],1,0),n(p.pts[i],2,0),n(p.pts[i],3,0))*S
+				local B=Vector3.new(n(p.pts[i+1],1,0),n(p.pts[i+1],2,0),n(p.pts[i+1],3,0))*S
+				local len=(B-A).Magnitude
+				if len>0.05 then
+					local mid=base:PointToWorldSpace((A+B)/2)
+					part(model,CFrame.lookAt(mid,base:PointToWorldSpace(B))*CFrame.Angles(0,math.pi/2,0),Vector3.new(len,rad,rad),p,Enum.PartType.Cylinder)
+				end
+			end
+		elseif t=="extrude" and p.pts then -- contorno: aproximado pelo retângulo envolvente
+			local x0,x1,y0,y1=1e9,-1e9,1e9,-1e9
+			for _,q in ipairs(p.pts) do x0=math.min(x0,n(q,1,0)) x1=math.max(x1,n(q,1,0)) y0=math.min(y0,n(q,2,0)) y1=math.max(y1,n(q,2,0)) end
+			part(model,base*CFrame.new((x0+x1)/2*S,(y0+y1)/2*S,0),Vector3.new((x1-x0)*S,(y1-y0)*S,math.max(n(s,1,.1),.05)*S),p)
 		else
 			part(model,base,Vector3.new(n(s,1,1),n(s,2,1),n(s,3,1))*S,p)
 		end
@@ -117,4 +144,4 @@ btn.Activated:Connect(function()
 	btn.Text=connected and "Desligar" or "Ligar"
 	if connected then setStatus(true,"A ligar…") task.spawn(loop,token) else setStatus(false) end
 end)
-plugin:CreateToolbar("IA Modelos"):CreateButton("IA Modelos","Abrir painel IA Modelos 3D",""):Click:Connect(function() gui.Enabled=not gui.Enabled end)
+plugin:CreateToolbar("IA Modelos"):CreateButton("IA Modelos","Abrir painel IA Modelos 3D","").Click:Connect(function() gui.Enabled=not gui.Enabled end)

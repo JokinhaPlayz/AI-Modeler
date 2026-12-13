@@ -6,10 +6,14 @@ const E=process.env,PORT=+E.PORT||3030,MODEL=E.CLAUDE_MODEL||'claude-sonnet-5-5'
 const PUB=__dirname,WEB=new Set(['index.html','style.css','app.js','viewer.js','export.js','generator.js']),CACHE=path.join(__dirname,'cache');fs.mkdirSync(CACHE,{recursive:true});
 let queue=[],seen=0;
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg'};
-const SYS=`És um modelador 3D profissional para jogos (Roblox, Unity, Godot). Converte o pedido num modelo feito de primitivas. Responde APENAS com JSON válido, sem texto à volta:
-{"name":string,"parts":[{"name":string,"type":"box|cylinder|sphere|cone|torus","pos":[x,y,z],"size":[...],"rot":[rx,ry,rz em graus],"material":"wood|metal|gold|stone|brick|grass|fabric|plastic|glass","color":"#rrggbb"}]}
-Unidades: 1 = cerca de 1 metro. Y é para cima. A base do objeto assenta em y=0. size: box [largura,altura,profundidade]; cylinder [raioTopo,raioBase,altura]; sphere [raio]; cone [raio,altura]; torus [raioGrande,raioTubo] (anel no plano XY).
-Usa 20 a 70 peças. Dá detalhe real: bordas, pormenores, simetria, proporções credíveis, cores coerentes e o material certo em cada peça.`;
+const SYS=`És um modelador 3D profissional de props para jogos (Roblox, Unity, Godot). Converte o pedido num modelo detalhado. Responde APENAS com JSON válido, sem texto à volta:
+{"name":string,"parts":[{"name":string,"type":"...","pos":[x,y,z],"size":[...],"pts":[...],"rot":[rx,ry,rz em graus],"material":"wood|metal|gold|stone|brick|grass|fabric|plastic|glass","color":"#rrggbb"}]}
+Tipos e size: rbox [largura,altura,profundidade,raioBisel] (caixa com bordas arredondadas, usa em vez de box); box [l,a,p]; sphere [raio]; cylinder [raioTopo,raioBase,altura]; cone [raio,altura]; torus [raioGrande,raioTubo]; capsule [raio,comprimento];
+lathe: size [1] e pts=[[raio,y],...] perfil revolucionado à volta do eixo Y (usa para vasos, garrafas, colunas, copos, pés, cabos, cúpulas; começa em y=0 e acaba perto de raio 0 para fechar; 10 a 20 pontos);
+extrude: size [profundidade,bisel] e pts=[[x,y],...] contorno 2D no plano XY (usa para lâminas, escudos, asas, letras, painéis com forma; 6 a 20 pontos);
+tube: size [raio] e pts=[[x,y,z],...] caminho suave (usa para cabos, tubos, braços curvos, argolas).
+Unidades: 1 = cerca de 1 metro. Y é para cima. A base do objeto assenta em y=0.
+Qualidade profissional: 40 a 120 peças; silhueta credível e proporções reais; todos os cantos com bisel (rbox, nunca caixas afiadas); pormenores secundários (parafusos, rebites, molduras, juntas, costuras, gravações em relevo); simetria; variação subtil de cor e material entre peças; cores realistas e harmoniosas; material certo em cada peça.`;
 const send=(res,code,obj,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'});res.end(type==='application/json'?JSON.stringify(obj):obj)};
 const body=req=>new Promise(r=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch{r({})}})});
 const CAT={wood:'wood',metal:'metal',stone:'rock',brick:'brick',grass:'ground',fabric:'fabric'};

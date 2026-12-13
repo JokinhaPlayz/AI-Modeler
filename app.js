@@ -1,6 +1,6 @@
-import * as V from './viewer.js?v=6';
-import * as X from './export.js?v=6';
-import * as G from './generator.js?v=6';
+import * as V from './viewer.js?v=7';
+import * as X from './export.js?v=7';
+import * as G from './generator.js?v=7';
 const $=s=>document.querySelector(s);
 const api=async(p,body)=>{
   const r=await fetch('/api/'+p,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -86,4 +86,4 @@ $('#bRb').onclick=async()=>{
   if(!status.studio){$('#setup').showModal();return}
   try{await api('roblox/push',{spec});setStatus('Enviado. Já deve aparecer no Studio.')}catch(e){setStatus(e.message,true)}
 };
-show(G.build('mesa'));setTimeout(()=>setStatus('Versão 6 · escreve um objeto e carrega em Criar modelo (sem chave).'),400);
+show(G.build('mesa'));setTimeout(()=>setStatus('Versão 7 · escreve um objeto e carrega em Criar modelo (sem chave).'),400);
