@@ -24,3 +24,8 @@ Descreves o objeto, a IA (Claude) monta o modelo, vês em 3D, exportas GLB/STL e
 
 ## Estrutura
 Tudo está na mesma pasta: `server.js` (servidor e IA), `index.html` + `style.css` + `app.js` + `viewer.js` + `export.js` (interface), `IAModelos.lua` (plugin do Studio).
+
+## Usar com o GitHub
+- **Codespaces (recomendado):** cria um repositório com estes ficheiros, abre-o em Code > Codespaces, cria o `.env` e corre `node server.js`. Abre a porta 3030 no separador Ports. Tudo funciona, menos o plugin do Studio, que precisa do servidor no teu PC.
+- **GitHub Pages:** carrega o conteúdo do ZIP para a raiz do repositório (o `index.html` tem de ficar na raiz) e ativa em Settings > Pages > Deploy from a branch > main / (root). Não precisas de mudar nada nos ficheiros: a app deteta o GitHub Pages, pede a tua chave numa caixa e guarda-a só no teu browser. Sem texturas Google nem ligação ao Studio.
+- **Nunca** faças commit do `.env` nem da chave. O `.gitignore` já os exclui.

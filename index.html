@@ -46,5 +46,9 @@
   <li>No Studio, abre o painel <b>IA Modelos 3D</b> e carrega em <b>Ligar</b>.</li>
   <li>Aceita o pedido de acesso a <code>localhost</code> quando o Studio perguntar.</li></ol>
   <div class="row"><button id="closeSetup">Fechar</button></div></dialog>
+<dialog id="key"><h3>Chave da Anthropic</h3>
+  <p>Fica guardada só neste browser e é enviada apenas para a Anthropic. Obtém uma em console.anthropic.com.</p>
+  <input id="keyIn" type="password" placeholder="sk-ant-..." autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit">
+  <div class="row"><button class="cta" id="keyOk">Guardar e criar</button><button id="keyNo">Cancelar</button></div></dialog>
 <script type="module" src="app.js"></script>
 </body></html>
