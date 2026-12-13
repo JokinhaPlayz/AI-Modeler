@@ -1,0 +1,1 @@
+{ "name": "forja-3d-ia", "version": "1.0.0", "description": "IA que cria modelos 3D (GLB/STL) e envia para o Roblox Studio", "main": "server.js", "scripts": { "start": "node server.js" }, "engines": { "node": ">=18" } }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forja 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <h1>Forja 3D</h1>
+  <div class="pills"><span class="pill" id="pAI">IA</span><span class="pill" id="pTex">Texturas</span><span class="pill" id="pRb">Roblox Studio</span></div>
+</header>
+<main>
+  <aside>
+    <label for="prompt">O que queres criar?</label>
+    <textarea id="prompt" placeholder="Ex.: castelo medieval com torres de pedra e portão de madeira"></textarea>
+    <div class="chips" id="chips"></div>
+    <button class="cta" id="gen">Criar modelo</button>
+    <p id="status" role="status"></p>
+    <h2>Histórico</h2>
+    <ul id="hist"></ul>
+  </aside>
+  <section class="stage">
+    <canvas id="cv"></canvas>
+    <div class="tools">
+      <button id="tPhoto" title="Texturas fotográficas">Texturas reais</button>
+      <button id="tWire">Malha</button>
+      <button id="tSpin">Rodar</button>
+      <button id="tShot">Captura PNG</button>
+    </div>
+    <div class="dock">
+      <button id="bGlb">Exportar GLB</button><button id="bStl">Exportar STL</button><button id="bJson">JSON</button>
+      <button class="cta" id="bRb">Enviar para o Studio</button>
+    </div>
+  </section>
+</main>
+<dialog id="ask"><h3>Ligar a IA ao Roblox Studio?</h3>
+  <p>Os modelos que criares aparecem diretamente no teu jogo, sem copiar nem colar.</p>
+  <div class="row"><button class="cta" id="yes">Sim, ligar</button><button id="no">Não, só ver em 3D</button></div></dialog>
+<dialog id="setup"><h3>Ligar ao Studio</h3>
+  <div class="live" id="live"><i></i><span id="liveTxt">À espera do plugin…</span></div>
+  <ol><li>Copia <code>plugin/IAModelos.lua</code> para a pasta de plugins (Studio → separador Plugins → <b>Plugins Folder</b>).</li>
+  <li>No Studio, abre o painel <b>IA Modelos 3D</b> e carrega em <b>Ligar</b>.</li>
+  <li>Aceita o pedido de acesso a <code>localhost</code> quando o Studio perguntar.</li></ol>
+  <div class="row"><button id="closeSetup">Fechar</button></div></dialog>
+<script type="module" src="js/app.js"></script>
+</body></html>
